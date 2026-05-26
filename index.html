@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Torn Activity Tracker</title>
+
+    <style>
+        body {
+            background: #111;
+            color: white;
+            font-family: Arial;
+            padding: 20px;
+        }
+
+        canvas {
+            background: #1a1a1a;
+            border: 1px solid #333;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            color: #2d89ef;
+        }
+    </style>
+</head>
+<body>
+
+<h1>Torn Online Activity Tracker</h1>
+
+<div id="graphs"></div>
+
+<script>
+
+async function loadData() {
+
+    const response = await fetch('/api/data');
+    const data = await response.json();
+
+    const container = document.getElementById('graphs');
+
+    container.innerHTML = '';
+
+    for (const playerId in data) {
+
+        const title = document.createElement('h2');
+        title.innerText = `Player ${playerId}`;
+
+        const canvas = document.createElement('canvas');
+        canvas.width = 900;
+        canvas.height = 220;
+
+        container.appendChild(title);
+        container.appendChild(canvas);
+
+        drawGraph(canvas, data[playerId]);
+    }
+}
+
+function drawGraph(canvas, entries) {
+
+    const ctx = canvas.getContext('2d');
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    const hours = new Array(72).fill(0);
+
+    entries.forEach(entry => {
+
+        if (entry.status === 'Online') {
+
+            const diff = Math.floor((Date.now() - entry.timestamp) / (1000 * 60 * 60));
+
+            if (diff >= 0 && diff < 72) {
+                hours[71 - diff]++;
+            }
+        }
+    });
+
+    const max = Math.max(...hours, 1);
+
+    ctx.strokeStyle = '#2d89ef';
+    ctx.lineWidth = 2;
+
+    ctx.beginPath();
+
+    hours.forEach((val, i) => {
+
+        const x = (i / 71) * canvas.width;
+        const y = canvas.height - ((val / max) * canvas.height);
+
+        if (i === 0) {
+            ctx.moveTo(x, y);
+        } else {
+            ctx.lineTo(x, y);
+        }
+    });
+
+    ctx.stroke();
+
+    ctx.fillStyle = '#999';
+
+    ctx.fillText('72h ago', 10, canvas.height - 10);
+    ctx.fillText('Now', canvas.width - 40, canvas.height - 10);
+}
+
+loadData();
+
+setInterval(loadData, 60000);
+
+</script>
+
+</body>
+</html>
